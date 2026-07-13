@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOS Nutrizione ADHD</title>
+    <style>
+        :root {
+            --bg-color: #F7FAFC;
+            --primary: #2B6CB0;
+            --text-dark: #2D3748;
+            --card-bg: #FFFFFF;
+            --btn-green: #48BB78;
+            --btn-red: #F56565;
+            --btn-yellow: #ECC94B;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #app-container {
+            max-width: 400px;
+            width: 100%;
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            color: var(--primary);
+            text-align: center;
+            margin-bottom: 5px;
+        }
+
+        p.subtitle {
+            text-align: center;
+            color: #718096;
+            font-size: 0.9rem;
+            margin-bottom: 25px;
+        }
+
+        .question {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 12px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s, filter 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary { background-color: var(--primary); color: white; }
+        .btn-red { background-color: var(--btn-red); color: white; }
+        .btn-yellow { background-color: var(--btn-yellow); color: #744210; }
+        .btn-green { background-color: var(--btn-green); color: white; }
+        .btn-outline { background-color: transparent; border: 2px solid var(--primary); color: var(--primary); }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .result-card {
+            background: #EDF2F7;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+        }
+
+        .result-card h3 {
+            margin-top: 0;
+            color: var(--primary);
+            font-size: 1.1rem;
+            border-bottom: 2px solid #CBD5E0;
+            padding-bottom: 5px;
+        }
+
+        ul {
+            padding-left: 20px;
+            margin: 10px 0 0 0;
+        }
+
+        li {
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <h1>SOS Nutrizione 🧠</h1>
+        <p class="subtitle">Basso Carico Esecutivo</p>
+
+        <!-- STEP 1: DOVE SEI? -->
+        <div id="step-location">
+            <div class="question">Dove ti trovi adesso?</div>
+            <button class="btn btn-primary" onclick="setLocation('casa')">🏠 Sono a Casa</button>
+            <button class="btn btn-outline" onclick="setLocation('fuori')">🚗 Sono in Trasferta / Fuori</button>
+        </div>
+
+        <!-- STEP 2: ENERGIA (Solo per Casa) -->
+        <div id="step-energy" class="hidden">
+            <div class="question">Quanta energia mentale hai per preparare?</div>
+            <button class="btn btn-red" onclick="showResults('scarica')">🔴 Batteria Scarica (Zero Sforzo)</button>
+            <button class="btn btn-yellow" onclick="showResults('media')">🟡 Batteria Media (Assemblaggio)</button>
+            <button class="btn btn-outline" onclick="resetApp()" style="margin-top: 20px; font-size: 0.9rem;">Indietro</button>
+        </div>
+
+        <!-- RISULTATI -->
+        <div id="step-results" class="hidden">
+            <div class="question" id="result-title">Ecco il tuo piano:</div>
+            <div id="result-content"></div>
+            <button class="btn btn-primary" onclick="resetApp()" style="margin-top: 20px;">🔄 Ricomincia</button>
+        </div>
+    </div>
+
+    <script>
+        // Database dei pasti modulari
+        const db = {
+            casa_scarica: `
+                <div class="result-card">
+                    <h3>Opzione Zero Sforzo 1</h3>
+                    <ul>
+                        <li><b>Proteine:</b> 200g Fiocchi di latte o 150g Hummus pronto</li>
+                        <li><b>Carbo:</b> 4 fette di Wasa o Gallette</li>
+                        <li><b>Fibre:</b> Carotine baby (snack) o Pomodorini lavati</li>
+                    </ul>
+                </div>
+                <div class="result-card">
+                    <h3>Opzione Zero Sforzo 2</h3>
+                    <ul>
+                        <li><b>Proteine:</b> 100g Bresaola o Uova sode pronte</li>
+                        <li><b>Carbo:</b> 1 Piadina/Wrap di segale (a freddo)</li>
+                        <li><b>Fibre:</b> Insalata in busta già lavata</li>
+                    </ul>
+                </div>
+            `,
+            casa_media: `
+                <div class="result-card">
+                    <h3>Piatto Scomposto (Assemblaggio 2 min)</h3>
+                    <ul>
+                        <li><b>Proteine:</b> 150g Petto di pollo a fette o Tofu grigliato</li>
+                        <li><b>Carbo:</b> 1 busta cereali microondabili (Riso/Farro)</li>
+                        <li><b>Fibre:</b> Zuppa del banco frigo o Verdure surgelate</li>
+                        <li><b>Grassi:</b> 1 cucchiaio Olio EVO o Noci</li>
+                    </ul>
+                </div>
+            `,
+            fuori: `
+                <div class="result-card">
+                    <h3>🍣 Al Sushi</h3>
+                    <ul>
+                        <li>1 Porzione Edamame (Fibre + Proteine)</li>
+                        <li>Sashimi misto (Sazietà pura)</li>
+                        <li>1 Uramaki roll non fritto (Carbo)</li>
+                    </ul>
+                </div>
+                <div class="result-card">
+                    <h3>🍕 In Pizzeria</h3>
+                    <ul>
+                        <li>Antipasto: Bresaola e rucola (abbassa il picco glicemico)</li>
+                        <li>Pizza con verdure e aggiunta di proteine magre</li>
+                    </ul>
+                </div>
+                <div class="result-card">
+                    <h3>🥗 Poke o Fast Food</h3>
+                    <ul>
+                        <li>Poke: Doppia proteina, metà riso, no salse grasse</li>
+                        <li>Autogrill: Panino bresaola + Insalata mista (olio a parte)</li>
+                    </ul>
+                </div>
+            `
+        };
+
+        // Logica dell'interfaccia
+        function setLocation(loc) {
+            document.getElementById('step-location').classList.add('hidden');
+            if (loc === 'casa') {
+                document.getElementById('step-energy').classList.remove('hidden');
+            } else {
+                showResults('fuori');
+            }
+        }
+
+        function showResults(scenario) {
+            document.getElementById('step-energy').classList.add('hidden');
+            document.getElementById('step-results').classList.remove('hidden');
+            
+            let content = '';
+            let title = '';
+
+            if (scenario === 'scarica') {
+                title = "🔴 Nessun problema. Non cuciniamo.";
+                content = db.casa_scarica;
+            } else if (scenario === 'media') {
+                title = "🟡 Componiamo il piatto veloce.";
+                content = db.casa_media;
+            } else if (scenario === 'fuori') {
+                title = "🚗 Manuale di Sopravvivenza";
+                content = db.fuori;
+            }
+
+            document.getElementById('result-title').innerText = title;
+            document.getElementById('result-content').innerHTML = content;
+        }
+
+        function resetApp() {
+            document.getElementById('step-location').classList.remove('hidden');
+            document.getElementById('step-energy').classList.add('hidden');
+            document.getElementById('step-results').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
